@@ -1,0 +1,22 @@
+# Python virtual environment (LiteLLM + all deps, hundreds of MB)
+.venv-litellm/
+.venv/
+venv/
+
+# Python bytecode / cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Logs
+*.log
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

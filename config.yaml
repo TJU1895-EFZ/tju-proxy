@@ -1,0 +1,63 @@
+# tju-proxy -- local gateway for Claude Code, listening on http://127.0.0.1:4000
+#
+# One endpoint, routed by the model name Claude Code sends:
+#   tju-llm         -> ai.tju.edu.cn (OpenAI format; LiteLLM translates it to Anthropic SSE)
+#   deepseek-v4-pro -> api.deepseek.com/anthropic (native Anthropic endpoint, passed through as-is)
+#   deepseek-flash  -> same as above
+#
+# NOTE: keep this file pure ASCII with no BOM. LiteLLM reads it with the locale
+# codec (GBK on Chinese Windows), so any non-ASCII byte breaks startup, and a
+# BOM silently produces an empty model list.
+#
+# API keys are NOT stored here; they come from environment variables so that
+# rotating the monthly TJU key never requires editing this file.
+
+model_list:
+  - model_name: tju-llm
+    litellm_params:
+      model: openai/tju-llm
+      api_base: https://ai.tju.edu.cn/api/v3
+      api_key: os.environ/TJU_API_KEY
+
+  - model_name: deepseek-v4-pro
+    litellm_params:
+      model: anthropic/deepseek-v4-pro
+      api_base: https://api.deepseek.com/anthropic
+      api_key: os.environ/DEEPSEEK_API_KEY
+
+  - model_name: deepseek-flash
+    litellm_params:
+      model: anthropic/deepseek-flash
+      api_base: https://api.deepseek.com/anthropic
+      api_key: os.environ/DEEPSEEK_API_KEY
+
+litellm_settings:
+  # Drop parameters an upstream does not understand (Claude Code sends top_k,
+  # thinking, metadata, ...) instead of letting the request fail with 400.
+  drop_params: true
+  request_timeout: 600
+  telemetry: false
+  # CRITICAL for vLLM-style backends (the TJU gateway). Without this, LiteLLM
+  # bridges /v1/messages to the OpenAI *Responses* API (instructions + input).
+  # Claude Code sends its system prompt as several blocks, and the bridge emits
+  # part of them as a system item *after* the first user message, which vLLM
+  # rejects with "System message must be at the beginning". Forcing
+  # chat/completions merges the system blocks into one leading system message.
+  use_chat_completions_url_for_anthropic_messages: true
+
+# The TJU gateway answers transient 429 ("server busy") under load. Retry those
+# before surfacing them to Claude Code, which would otherwise abort the turn.
+router_settings:
+  num_retries: 4
+  retry_after: 2          # minimum seconds between retries
+  allowed_fails: 4
+  cooldown_time: 15
+  retry_policy:
+    RateLimitErrorRetries: 4
+    TimeoutErrorRetries: 2
+    InternalServerErrorRetries: 2
+
+general_settings:
+  # Only bound to 127.0.0.1. This key is the local gateway's own token,
+  # not a credential for any upstream.
+  master_key: sk-tju-local
