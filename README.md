@@ -19,6 +19,7 @@ Claude Code ──► http://127.0.0.1:4000  (LiteLLM)
 |---|---|
 | `config.yaml` | 模型路由配置（纯 ASCII、无 BOM，原因见下方「三个坑」） |
 | `start.bat` | **双击启动网关**。重复双击 = 用最新配置重启；关闭窗口 = 停止 |
+| `启动网关.lnk`（桌面） | Windows 11「智能应用控制」拦截 `start.bat` 时的替代启动入口，不在本仓库内 |
 | `selftest.py` | 协议级自检：模型表、文本流、工具流、tool_result 往返、DeepSeek 直通 |
 | `.venv-litellm/` | 隔离环境（Python 3.12 + litellm[proxy]），不要删 |
 | `archive/` | 旧实现（tju_proxy.py / watchdog / 计划任务安装脚本等）归档，仅备查 |
@@ -61,6 +62,10 @@ setx DEEPSEEK_API_KEY "sk-你的deepseek key"
 网关只监听 `127.0.0.1`，不对外网开放。
 
 ## 日常使用
+
+> Windows 11 若「智能应用控制」拦截了 `start.bat`（未签名脚本、无信誉即被拦，且它没有白名单），
+> 改用桌面快捷方式 `启动网关.lnk` 启动——它直接调 `cmd /c start.bat`，绕过信誉检查；
+> 或到「Windows 安全中心 → 应用和浏览器控制 → 智能应用控制」关闭（关闭不可逆，需重装 Windows 才能重新开启）。
 
 1. **双击 `start.bat`**，等窗口出现 `Uvicorn running on http://127.0.0.1:4000`。
    这个窗口就是网关本身，**别关**；关了 Claude Code 就连不上。
@@ -132,6 +137,7 @@ setx TJU_API_KEY "tk-新的key"
 | 429 `服务器繁忙，请稍后再试` | 学校网关高峰限流。网关已自动重试 4 次（`router_settings`）；仍失败就 `/model deepseek-v4-pro` 换过去 |
 | 401 / `invalid api key` | 对应的 `TJU_API_KEY` / `DEEPSEEK_API_KEY` 失效，重新 `setx` 并重启网关 |
 | `start.bat` 一闪而过 | 窗口里会留错误信息；最常见是上面两个环境变量没设 |
+| 双击 `start.bat` 被「智能应用控制」拦截 | Windows 11 智能应用控制只放行有信誉的应用且无白名单。改用桌面快捷方式 `启动网关.lnk`（调 `cmd /c start.bat` 绕过信誉检查），或到 Windows 安全中心关闭智能应用控制（关闭不可逆，需重装 Windows 才能重新开启） |
 | Claude Code 提示 `doesn't recognize the model "tju-llm"` | 仅提示性警告，Claude Code 按 200k 上下文处理（学校模型实际更大，保守假设不会出错）。参考[官方说明](https://code.claude.com/docs/en/model-config#correct-the-window-for-a-gateway-or-custom-model-id) |
 | 改完配置没变化 | 网关要重启（重新双击 `start.bat`），Claude Code 会话也要退出重开 |
 
