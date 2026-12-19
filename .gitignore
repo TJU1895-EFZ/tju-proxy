@@ -20,3 +20,6 @@ __pycache__/
 Thumbs.db
 .idea/
 .vscode/
+
+# Local agent workspace data (work logs, not part of the project)
+.workbuddy/
